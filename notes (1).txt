@@ -1,0 +1,28 @@
+Megamp Software Task - Notes
+Battery Warranty Claims Dashboard
+Author: Nishchitha G.R.
+
+WHAT I BUILT
+- index.html: single-file dashboard (HTML, CSS, JavaScript, no libraries). Opens directly in a browser.
+  Theme: every claim is a battery cell that charges as it moves New -> Inspection -> Approved or Rejected.
+- proposal.pdf: one-page backend proposal on AWS (RDS PostgreSQL, API Gateway + Lambda, Cognito, S3/CloudFront).
+
+HOW THE DASHBOARD WORKS
+- The 15 sample claims live in one array (SEED) and are copied into "claims" on load.
+- advance(claimNo, newStatus) changes a claim's status, then redraws the cell rack, the summary cards and the table, so everything updates at once.
+- Search matches claim number or serial. The dropdown and the summary cards both filter by status.
+- Stage rules: New can go to Inspection. Inspection can go to Approved or Rejected. Approved and Rejected are final.
+
+WHAT I WOULD ADD WITH MORE TIME
+1. Connect to the real backend from the proposal (GET /claims, PATCH /claims/{no}/status) and replace the in-page data.
+2. Login with Cognito and show or hide buttons by role (viewer, support agent, approver, admin).
+3. Save changes so they survive a page refresh (at least localStorage before the backend exists).
+4. A claim detail panel with the full history of stage changes, notes and battery photos.
+5. Undo for a wrong status change, plus a confirmation step before Reject.
+6. Sorting by column, pagination for large lists, and export to CSV.
+7. Automated tests for the stage rules, and keyboard and screen-reader checks.
+8. Date range filter and a chart of claims per month and per city.
+
+AI TOOLS USED
+- Claude (Anthropic) helped generate the first version of index.html
+- I reviewed the code and the proposal, and I can explain and change any part of them.

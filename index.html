@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Megamp · Warranty Charge Bay</title>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#e9eef2; --ink:#12263a; --muted:#5b6c7d; --panel:#f8fafb; --line:#cdd7df;
+  --new:#4a6fa5; --insp:#f2a900; --ok:#12a594; --bad:#d64545;
+  --display:'Big Shoulders Display','Arial Narrow',Impact,sans-serif;
+  --body:'IBM Plex Sans','Segoe UI',system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f1a25; --ink:#e6eef5; --muted:#8fa2b4; --panel:#16273a; --line:#26405a}
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--body);background:var(--bg);color:var(--ink);min-height:100vh;
+  background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+  background-size:44px 44px;background-position:-1px -1px}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 50% 0,transparent 30%,var(--bg) 80%);pointer-events:none}
+main{position:relative;max-width:1100px;margin:0 auto;padding:32px 20px 60px}
+h1{font-family:var(--display);font-weight:900;font-size:clamp(40px,8vw,84px);line-height:.95;letter-spacing:.5px}
+h1 span{display:inline-block;animation:drop .9s cubic-bezier(.2,1.4,.4,1) both}
+h1 span:nth-child(2){animation-delay:.1s}h1 span:nth-child(3){animation-delay:.2s}
+@keyframes drop{from{transform:translateY(-60px) rotate(-6deg);opacity:0}}
+.sub{color:var(--muted);margin-top:10px;max-width:56ch;line-height:1.5}
+
+/* the rack: one cell per claim */
+.rack{display:flex;flex-wrap:wrap;gap:10px;margin:28px 0 24px;padding:18px;background:var(--panel);border:2px solid var(--ink);border-radius:14px;position:relative;overflow:hidden}
+.rack::after{content:"";position:absolute;top:0;bottom:0;width:80px;left:-100px;background:linear-gradient(90deg,transparent,rgba(242,169,0,.25),transparent);animation:scan 5s linear infinite}
+@keyframes scan{to{left:110%}}
+.cell{width:46px;height:84px;border:2px solid var(--ink);border-radius:6px;position:relative;background:transparent;cursor:pointer;padding:0;transition:transform .2s}
+.cell::before{content:"";position:absolute;top:-7px;left:14px;width:14px;height:5px;background:var(--ink);border-radius:2px 2px 0 0}
+.cell:hover,.cell:focus-visible{transform:translateY(-6px);outline:none}
+.cell .fill{position:absolute;left:0;right:0;bottom:0;border-radius:3px;transition:height .9s cubic-bezier(.3,1.3,.5,1),background .4s}
+.cell .tag{position:absolute;inset:auto 0 -20px;font-size:10px;color:var(--muted);text-align:center}
+.cell.hot{animation:pop .8s}
+@keyframes pop{30%{transform:scale(1.25) rotate(-4deg);box-shadow:0 0 28px var(--c)}}
+.cell[data-s=Inspection] .fill{animation:breathe 1.6s ease-in-out infinite}
+@keyframes breathe{50%{filter:brightness(1.35)}}
+.cell[data-s=Rejected]::after{content:"";position:absolute;left:5px;top:12px;width:30px;height:2px;background:var(--bad);transform:rotate(55deg);box-shadow:0 14px 0 var(--bad)}
+.rackwrap{padding-bottom:6px}
+
+/* summary */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:22px}
+.card{background:var(--panel);border:2px solid var(--ink);border-radius:12px;padding:14px 16px;text-align:left;font:inherit;color:inherit;cursor:pointer;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translate(-3px,-3px);box-shadow:5px 5px 0 var(--c,var(--ink))}
+.card[aria-pressed=true]{box-shadow:5px 5px 0 var(--c,var(--ink));transform:translate(-3px,-3px)}
+.card b{font-family:var(--display);font-size:56px;line-height:1;display:block}
+.card i{font-style:normal;color:var(--muted);font-size:14px}
+.card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--c,var(--ink))}
+.card.bump b{animation:bump .5s}
+@keyframes bump{40%{transform:scale(1.35);color:var(--c)}}
+.bar{display:flex;height:12px;border:2px solid var(--ink);border-radius:8px;overflow:hidden;margin-bottom:22px}
+.bar div{transition:width .9s cubic-bezier(.3,1.2,.5,1)}
+
+/* toolbar + table */
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.tools input{flex:1;min-width:220px;padding:11px 14px;border:2px solid var(--ink);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit}
+.tools input:focus{outline:3px solid var(--insp)}
+.tools select,.ghost{padding:11px 14px;border:2px solid var(--ink);border-radius:10px;background:var(--panel);color:var(--ink);font:inherit;cursor:pointer}
+.wrap{overflow-x:auto;background:var(--panel);border:2px solid var(--ink);border-radius:12px}
+table{width:100%;border-collapse:collapse;min-width:760px}
+th{text-align:left;font-weight:600;font-size:13px;color:var(--muted);padding:12px 14px;border-bottom:2px solid var(--ink)}
+td{padding:11px 14px;border-bottom:1px solid var(--line);font-size:14px}
+tr.in{animation:slide .45s both}
+@keyframes slide{from{opacity:0;transform:translateX(-24px)}}
+tr.flash td{animation:flash 1.2s}
+@keyframes flash{from{background:var(--c)}}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-weight:600;font-size:13px;color:#fff;background:var(--c)}
+.pill.Inspection{color:#1b1400}
+.mini{display:inline-block;width:38px;height:14px;border:2px solid var(--ink);border-radius:3px;vertical-align:middle;margin-right:8px;position:relative;overflow:hidden}
+.mini i{position:absolute;inset:0 auto 0 0;background:var(--c);transition:width .8s}
+.act button{padding:6px 12px;border:2px solid var(--ink);border-radius:8px;background:var(--ink);color:var(--bg);font:inherit;font-size:13px;font-weight:600;cursor:pointer;margin-right:6px;transition:transform .15s}
+.act button:hover{transform:scale(1.07) rotate(-1.5deg)}
+.act button.no{background:transparent;color:var(--ink)}
+.act span{color:var(--muted);font-size:13px}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+.spark{position:fixed;width:8px;height:8px;border-radius:50%;pointer-events:none;z-index:9}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:99px;font-weight:500;transition:transform .5s cubic-bezier(.3,1.5,.5,1);z-index:10}
+.toast.show{transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1><span>Warranty</span> <span>Charge</span> <span>Bay</span></h1>
+  <p class="sub">Every claim is a battery cell. As it moves from New to Inspection to a final decision, its cell charges up. Click a cell to jump to its claim.</p>
+
+  <div class="rackwrap"><div class="rack" id="rack" aria-label="Claim cells"></div></div>
+  <div class="cards" id="cards"></div>
+  <div class="bar" id="bar" aria-hidden="true"></div>
+
+  <div class="tools">
+    <input id="q" type="search" placeholder="Search by claim number or serial" aria-label="Search claims">
+    <select id="f" aria-label="Filter by status"><option value="All">All statuses</option><option>New</option><option>Inspection</option><option>Approved</option><option>Rejected</option></select>
+    <button class="ghost" id="reset">Reset demo data</button>
+  </div>
+  <div class="wrap"><table>
+    <thead><tr><th>Claim</th><th>Serial</th><th>Model</th><th>City</th><th>Date</th><th>Status</th><th>Next step</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table><div class="empty" id="empty" hidden>No claims match. Clear the search or pick another status.</div></div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const SEED=[
+["WC-1001","MB12-240518-0042","MB-12V-100Ah","Mysuru","2026-11-28","Inspection"],
+["WC-1002","MB12-240611-0107","MB-12V-100Ah","Bengaluru","2026-11-29","New"],
+["WC-1003","MB24-240702-0015","MB-24V-150Ah","Hubballi","2026-11-30","Approved"],
+["WC-1004","MB12-240719-0233","MB-12V-75Ah","Mangaluru","2026-12-01","Rejected"],
+["WC-1005","MB48-240804-0008","MB-48V-200Ah","Belagavi","2026-12-01","New"],
+["WC-1006","MB12-240822-0311","MB-12V-100Ah","Tumakuru","2026-12-02","Inspection"],
+["WC-1007","MB24-240915-0067","MB-24V-150Ah","Mysuru","2026-12-02","New"],
+["WC-1008","MB12-240930-0412","MB-12V-75Ah","Davanagere","2026-12-03","Approved"],
+["WC-1009","MB48-241012-0024","MB-48V-200Ah","Bengaluru","2026-12-03","Inspection"],
+["WC-1010","MB12-241105-0198","MB-12V-100Ah","Ballari","2026-12-04","New"],
+["WC-1011","MB24-241120-0089","MB-24V-100Ah","Shivamogga","2026-12-04","Rejected"],
+["WC-1012","MB12-241203-0276","MB-12V-75Ah","Udupi","2026-12-05","New"],
+["WC-1013","MB48-241218-0031","MB-48V-150Ah","Hassan","2026-12-05","Inspection"],
+["WC-1014","MB24-250102-0145","MB-24V-150Ah","Kalaburagi","2026-12-06","New"],
+["WC-1015","MB12-250117-0350","MB-12V-100Ah","Bengaluru","2026-12-07","Approved"]];
+const KEYS=["claimNo","serial","model","city","date","status"];
+const load=()=>SEED.map(r=>Object.fromEntries(r.map((v,i)=>[KEYS[i],v])));
+let claims=load(), filter="All", query="";
+
+const COLOR={New:"var(--new)",Inspection:"var(--insp)",Approved:"var(--ok)",Rejected:"var(--bad)"};
+const LEVEL={New:22,Inspection:55,Approved:100,Rejected:100};
+const STATUSES=["New","Inspection","Approved","Rejected"];
+const $=id=>document.getElementById(id);
+const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+
+function countUp(el,to){
+  const from=+el.textContent||0; if(from===to||reduce){el.textContent=to;return}
+  const t0=performance.now();
+  (function step(t){const p=Math.min((t-t0)/600,1);el.textContent=Math.round(from+(to-from)*p);if(p<1)requestAnimationFrame(step)})(t0);
+}
+
+function buildStatic(){
+  $("rack").innerHTML=claims.map(c=>`<button class="cell" data-no="${c.claimNo}" aria-label="${c.claimNo}"><div class="fill"></div><span class="tag">${c.claimNo.slice(3)}</span></button>`).join("");
+  const defs=[["All","Total claims","var(--ink)"],...STATUSES.map(s=>[s,s,COLOR[s]])];
+  $("cards").innerHTML=defs.map(([k,l,c])=>`<button class="card" data-k="${k}" style="--c:${c}" aria-pressed="false"><b>0</b><i>${l}</i></button>`).join("");
+  $("bar").innerHTML=STATUSES.map(s=>`<div data-b="${s}" style="background:${COLOR[s]};width:0"></div>`).join("");
+}
+
+function renderRack(hot){
+  claims.forEach(c=>{
+    const el=document.querySelector(`.cell[data-no="${c.claimNo}"]`), f=el.firstChild;
+    el.dataset.s=c.status; el.style.setProperty("--c",COLOR[c.status]);
+    f.style.background=COLOR[c.status]; f.style.height=LEVEL[c.status]+"%";
+    el.title=`${c.claimNo} · ${c.status}`;
+    if(c.claimNo===hot){el.classList.remove("hot");void el.offsetWidth;el.classList.add("hot")}
+  });
+}
+
+function renderCards(bumped){
+  const n=s=>claims.filter(c=>c.status===s).length;
+  document.querySelectorAll(".card").forEach(el=>{
+    const k=el.dataset.k, v=k==="All"?claims.length:n(k), b=el.querySelector("b");
+    if(+b.textContent!==v){el.classList.remove("bump");void el.offsetWidth;el.classList.add("bump")}
+    countUp(b,v); el.setAttribute("aria-pressed",String(k===filter));
+  });
+  STATUSES.forEach(s=>document.querySelector(`[data-b="${s}"]`).style.width=(n(s)/claims.length*100)+"%");
+}
+
+function actions(c){
+  if(c.status==="New")return `<button data-a="Inspection" data-no="${c.claimNo}">Start inspection</button>`;
+  if(c.status==="Inspection")return `<button data-a="Approved" data-no="${c.claimNo}">Approve</button><button class="no" data-a="Rejected" data-no="${c.claimNo}">Reject</button>`;
+  return `<span>Closed</span>`;
+}
+
+function renderTable(animate=true,flashNo){
+  const q=query.trim().toLowerCase();
+  const list=claims.filter(c=>(filter==="All"||c.status===filter)&&(!q||c.claimNo.toLowerCase().includes(q)||c.serial.toLowerCase().includes(q)));
+  $("rows").innerHTML=list.map((c,i)=>`<tr id="r-${c.claimNo}" class="${animate?"in":""}${c.claimNo===flashNo?" flash":""}" style="--c:${COLOR[c.status]};animation-delay:${animate?i*35:0}ms">
+    <td><b>${c.claimNo}</b></td><td>${c.serial}</td><td>${c.model}</td><td>${c.city}</td><td>${c.date}</td>
+    <td><span class="mini"><i style="width:${LEVEL[c.status]}%"></i></span><span class="pill ${c.status}">${c.status}</span></td>
+    <td class="act">${actions(c)}</td></tr>`).join("");
+  $("empty").hidden=list.length>0;
+}
+
+function spark(x,y,color){
+  if(reduce)return;
+  for(let i=0;i<14;i++){
+    const s=document.createElement("div"); s.className="spark"; s.style.cssText=`left:${x}px;top:${y}px;background:${color}`;
+    document.body.appendChild(s);
+    const a=Math.random()*Math.PI*2, d=40+Math.random()*70;
+    s.animate([{transform:"translate(0,0) scale(1)",opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) scale(0)`,opacity:0}],{duration:650+Math.random()*300,easing:"cubic-bezier(.2,.8,.3,1)"}).onfinish=()=>s.remove();
+  }
+}
+let tt; function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),2200)}
+
+function advance(no,to,x,y){
+  const c=claims.find(c=>c.claimNo===no); if(!c)return;
+  c.status=to; spark(x,y,COLOR[to]);
+  renderRack(no); renderCards(); renderTable(false,no);
+  toast(`${no} moved to ${to}`);
+}
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-a]");
+  if(b){const r=b.getBoundingClientRect();advance(b.dataset.no,b.dataset.a,r.left+r.width/2,r.top+r.height/2);return}
+  const card=e.target.closest(".card");
+  if(card){filter=card.dataset.k;$("f").value=filter;renderCards();renderTable();return}
+  const cell=e.target.closest(".cell");
+  if(cell){
+    filter="All";query="";$("f").value="All";$("q").value="";renderCards();renderTable(false,cell.dataset.no);
+    const row=$("r-"+cell.dataset.no); if(row)row.scrollIntoView({behavior:reduce?"auto":"smooth",block:"center"});
+  }
+});
+$("q").addEventListener("input",e=>{query=e.target.value;renderTable()});
+$("f").addEventListener("change",e=>{filter=e.target.value;renderCards();renderTable()});
+$("reset").addEventListener("click",()=>{claims=load();filter="All";query="";$("q").value="";$("f").value="All";renderRack();renderCards();renderTable();toast("Demo data restored")});
+
+buildStatic();
+setTimeout(()=>{renderRack();renderCards()},300);
+renderTable();
+</script>
+</body>
+</html>
