@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -123,8 +124,31 @@ const SEED=[
 ["WC-1014","MB24-250102-0145","MB-24V-150Ah","Kalaburagi","2026-12-06","New"],
 ["WC-1015","MB12-250117-0350","MB-12V-100Ah","Bengaluru","2026-12-07","Approved"]];
 const KEYS=["claimNo","serial","model","city","date","status"];
-const load=()=>SEED.map(r=>Object.fromEntries(r.map((v,i)=>[KEYS[i],v])));
-let claims=load(), filter="All", query="";
+const STORAGE_KEY="megamp-claims";
+
+const load=()=>{
+  try{
+    const saved=localStorage.getItem(STORAGE_KEY);
+    if(saved){
+      const parsed=JSON.parse(saved);
+      if(Array.isArray(parsed)&&parsed.every(c=>
+        c&&typeof c.claimNo==="string"&&
+        typeof c.serial==="string"&&
+        typeof c.model==="string"&&
+        typeof c.city==="string"&&
+        typeof c.date==="string"&&
+        ["New","Inspection","Approved","Rejected"].includes(c.status)
+      )){
+        return parsed;
+      }
+    }
+  }catch(error){
+    console.warn("Could not load saved claims:",error);
+  }
+  return SEED.map(r=>Object.fromEntries(r.map((v,i)=>[KEYS[i],v])));
+};
+
+let claims=load(),filter="All",query="";
 
 const COLOR={New:"var(--new)",Inspection:"var(--insp)",Approved:"var(--ok)",Rejected:"var(--bad)"};
 const LEVEL={New:22,Inspection:55,Approved:100,Rejected:100};
@@ -132,10 +156,24 @@ const STATUSES=["New","Inspection","Approved","Rejected"];
 const $=id=>document.getElementById(id);
 const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
 
+function saveClaims(){
+  try{
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(claims));
+  }catch(error){
+    console.warn("Could not save claims:",error);
+    toast("Unable to save changes in this browser");
+  }
+}
+
 function countUp(el,to){
-  const from=+el.textContent||0; if(from===to||reduce){el.textContent=to;return}
+  const from=+el.textContent||0;
+  if(from===to||reduce){el.textContent=to;return}
   const t0=performance.now();
-  (function step(t){const p=Math.min((t-t0)/600,1);el.textContent=Math.round(from+(to-from)*p);if(p<1)requestAnimationFrame(step)})(t0);
+  (function step(t){
+    const p=Math.min((t-t0)/600,1);
+    el.textContent=Math.round(from+(to-from)*p);
+    if(p<1)requestAnimationFrame(step)
+  })(t0);
 }
 
 function buildStatic(){
@@ -147,20 +185,31 @@ function buildStatic(){
 
 function renderRack(hot){
   claims.forEach(c=>{
-    const el=document.querySelector(`.cell[data-no="${c.claimNo}"]`), f=el.firstChild;
-    el.dataset.s=c.status; el.style.setProperty("--c",COLOR[c.status]);
-    f.style.background=COLOR[c.status]; f.style.height=LEVEL[c.status]+"%";
+    const el=document.querySelector(`.cell[data-no="${c.claimNo}"]`),f=el.firstChild;
+    el.dataset.s=c.status;
+    el.style.setProperty("--c",COLOR[c.status]);
+    f.style.background=COLOR[c.status];
+    f.style.height=LEVEL[c.status]+"%";
     el.title=`${c.claimNo} · ${c.status}`;
-    if(c.claimNo===hot){el.classList.remove("hot");void el.offsetWidth;el.classList.add("hot")}
+    if(c.claimNo===hot){
+      el.classList.remove("hot");
+      void el.offsetWidth;
+      el.classList.add("hot")
+    }
   });
 }
 
-function renderCards(bumped){
+function renderCards(){
   const n=s=>claims.filter(c=>c.status===s).length;
   document.querySelectorAll(".card").forEach(el=>{
-    const k=el.dataset.k, v=k==="All"?claims.length:n(k), b=el.querySelector("b");
-    if(+b.textContent!==v){el.classList.remove("bump");void el.offsetWidth;el.classList.add("bump")}
-    countUp(b,v); el.setAttribute("aria-pressed",String(k===filter));
+    const k=el.dataset.k,v=k==="All"?claims.length:n(k),b=el.querySelector("b");
+    if(+b.textContent!==v){
+      el.classList.remove("bump");
+      void el.offsetWidth;
+      el.classList.add("bump")
+    }
+    countUp(b,v);
+    el.setAttribute("aria-pressed",String(k===filter));
   });
   STATUSES.forEach(s=>document.querySelector(`[data-b="${s}"]`).style.width=(n(s)/claims.length*100)+"%");
 }
@@ -184,38 +233,94 @@ function renderTable(animate=true,flashNo){
 function spark(x,y,color){
   if(reduce)return;
   for(let i=0;i<14;i++){
-    const s=document.createElement("div"); s.className="spark"; s.style.cssText=`left:${x}px;top:${y}px;background:${color}`;
+    const s=document.createElement("div");
+    s.className="spark";
+    s.style.cssText=`left:${x}px;top:${y}px;background:${color}`;
     document.body.appendChild(s);
-    const a=Math.random()*Math.PI*2, d=40+Math.random()*70;
-    s.animate([{transform:"translate(0,0) scale(1)",opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) scale(0)`,opacity:0}],{duration:650+Math.random()*300,easing:"cubic-bezier(.2,.8,.3,1)"}).onfinish=()=>s.remove();
+    const a=Math.random()*Math.PI*2,d=40+Math.random()*70;
+    s.animate([
+      {transform:"translate(0,0) scale(1)",opacity:1},
+      {transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d}px) scale(0)`,opacity:0}
+    ],{duration:650+Math.random()*300,easing:"cubic-bezier(.2,.8,.3,1)"}).onfinish=()=>s.remove();
   }
 }
-let tt; function toast(m){const t=$("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),2200)}
+
+let tt;
+function toast(m){
+  const t=$("toast");
+  t.textContent=m;
+  t.classList.add("show");
+  clearTimeout(tt);
+  tt=setTimeout(()=>t.classList.remove("show"),2200)
+}
 
 function advance(no,to,x,y){
-  const c=claims.find(c=>c.claimNo===no); if(!c)return;
-  c.status=to; spark(x,y,COLOR[to]);
-  renderRack(no); renderCards(); renderTable(false,no);
+  const c=claims.find(c=>c.claimNo===no);
+  if(!c)return;
+  c.status=to;
+  saveClaims();
+  spark(x,y,COLOR[to]);
+  renderRack(no);
+  renderCards();
+  renderTable(false,no);
   toast(`${no} moved to ${to}`);
 }
 
 document.addEventListener("click",e=>{
   const b=e.target.closest("[data-a]");
-  if(b){const r=b.getBoundingClientRect();advance(b.dataset.no,b.dataset.a,r.left+r.width/2,r.top+r.height/2);return}
+  if(b){
+    const r=b.getBoundingClientRect();
+    advance(b.dataset.no,b.dataset.a,r.left+r.width/2,r.top+r.height/2);
+    return;
+  }
   const card=e.target.closest(".card");
-  if(card){filter=card.dataset.k;$("f").value=filter;renderCards();renderTable();return}
+  if(card){
+    filter=card.dataset.k;
+    $("f").value=filter;
+    renderCards();
+    renderTable();
+    return;
+  }
   const cell=e.target.closest(".cell");
   if(cell){
-    filter="All";query="";$("f").value="All";$("q").value="";renderCards();renderTable(false,cell.dataset.no);
-    const row=$("r-"+cell.dataset.no); if(row)row.scrollIntoView({behavior:reduce?"auto":"smooth",block:"center"});
+    filter="All";
+    query="";
+    $("f").value="All";
+    $("q").value="";
+    renderCards();
+    renderTable(false,cell.dataset.no);
+    const row=$("r-"+cell.dataset.no);
+    if(row)row.scrollIntoView({behavior:reduce?"auto":"smooth",block:"center"});
   }
 });
-$("q").addEventListener("input",e=>{query=e.target.value;renderTable()});
-$("f").addEventListener("change",e=>{filter=e.target.value;renderCards();renderTable()});
-$("reset").addEventListener("click",()=>{claims=load();filter="All";query="";$("q").value="";$("f").value="All";renderRack();renderCards();renderTable();toast("Demo data restored")});
+
+$("q").addEventListener("input",e=>{
+  query=e.target.value;
+  renderTable()
+});
+$("f").addEventListener("change",e=>{
+  filter=e.target.value;
+  renderCards();
+  renderTable()
+});
+$("reset").addEventListener("click",()=>{
+  localStorage.removeItem(STORAGE_KEY);
+  claims=load();
+  filter="All";
+  query="";
+  $("q").value="";
+  $("f").value="All";
+  renderRack();
+  renderCards();
+  renderTable();
+  toast("Demo data restored")
+});
 
 buildStatic();
-setTimeout(()=>{renderRack();renderCards()},300);
+setTimeout(()=>{
+  renderRack();
+  renderCards()
+},300);
 renderTable();
 </script>
 </body>
